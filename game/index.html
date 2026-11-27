@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DANGER ZONE — Carrier Fighter School · Pursuit in True 3D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- ============ IN-FLIGHT HUD ============ -->
+<div id="hud" style="display:none">
+  <div class="panel" id="sortie-box">
+    <div class="sortie" id="hud-sortie">SORTIE: TAIL CHASE</div>
+    <div class="sub" id="hud-sub">ACE FLEEING — KEEP THE LOCK</div>
+    <div class="goals" id="hud-goals">GOALS 0/8&nbsp;&nbsp;SCORE 0</div>
+    <div class="time" id="hud-time">TIME 00:00&nbsp;&nbsp;CHAIN ×1</div>
+    <div class="ac" id="hud-ac">TIDEHAWK · MOUNTAIN VALLEY · CARRIER 100%</div>
+  </div>
+
+  <div class="panel" id="compass-box"><canvas id="tape-compass" width="640" height="64"></canvas></div>
+
+  <div class="panel" id="map-box">
+    <div class="map-label"><span id="hud-map-label">MAP — MOUNTAIN VALLEY</span><span>N</span></div>
+    <canvas id="map-canvas" width="220" height="150"></canvas>
+  </div>
+
+  <div id="pursuit-box">
+    <div class="pursuit-row"><span id="hud-pursuit-label">PURSUIT — STAY ON HIS TAIL</span><span id="hud-pursuit-dist">248 m</span></div>
+    <div class="bar"><div class="fill amber" id="hud-pursuit-fill" style="width:0%"></div></div>
+    <div class="ace-row"><span>✦ <span id="hud-ace-name">NIGHTHAWK</span> — ENEMY ACE</span></div>
+    <div class="bar"><div class="fill violet" id="hud-ace-fill" style="width:100%"></div></div>
+    <div class="ace-sub" id="hud-ace-sub">PHASE 1 / 8 · WEAVE THROUGH THE RINGS</div>
+  </div>
+
+  <div id="hud-lock" style="display:none">LOCK</div>
+  <div id="hud-msg"></div>
+  <div id="hud-status">TAIL CHASE — RUN DOWN THE ACE — MOUNTAIN VALLEY</div>
+
+  <canvas id="tape-speed" class="tape" width="64" height="300"></canvas>
+  <canvas id="tape-alt" class="tape" width="64" height="300"></canvas>
+
+  <div class="panel" id="gauge-panel">
+    <canvas class="gauge" id="g-speed" width="104" height="104"></canvas>
+    <canvas class="gauge" id="g-att" width="104" height="104"></canvas>
+    <canvas class="gauge" id="g-thr" width="104" height="104"></canvas>
+    <canvas class="gauge" id="g-fuel" width="104" height="104"></canvas>
+    <canvas class="gauge" id="g-hull" width="104" height="104"></canvas>
+    <div class="status-col">
+      <div class="status-title">STATUS</div>
+      <div><span class="light" id="light-gear"></span>GEAR</div>
+      <div><span class="light" id="light-lock"></span>LOCK</div>
+      <div><span class="light" id="light-shield"></span>SHIELD</div>
+      <div><span class="light" id="light-lowfuel"></span>LOW FUEL</div>
+      <div><span class="light" id="light-damage"></span>DAMAGE</div>
+    </div>
+    <div class="msl-col">
+      <div class="status-title">MSL</div>
+      <div class="big" id="hud-msl">× 2</div>
+      <div class="status-title">G</div>
+      <div class="big" id="hud-g">1.0</div>
+    </div>
+    <div class="items-col">
+      <div class="status-title">ITEMS</div>
+      <div id="hud-items">F×0&nbsp;&nbsp;R×0&nbsp;&nbsp;M×2&nbsp;&nbsp;S×0&nbsp;&nbsp;B×0</div>
+      <div class="clock"><span id="hud-clock">00:00:00</span><span class="dim">LOCAL TIME</span></div>
+    </div>
+  </div>
+  <div id="controls-hint">W/S throttle · ←/→ bank · ↑/↓ pitch · SPACE guns · F missile · SHIFT WEP · 1–9, 0, A–D swap aircraft · V view · G gear · P pause · N map · T title</div>
+</div>
+
+<!-- Cockpit frame shown in cockpit view -->
+<div id="cockpit-frame" style="display:none">
+  <div class="dash"></div>
+  <div class="canopy-bar left"></div>
+  <div class="canopy-bar right"></div>
+  <div class="canopy-bar top"></div>
+</div>
+
+<!-- ============ TITLE ============ -->
+<div id="title" class="overlay">
+  <div class="title-inner">
+    <div class="eyebrow">VF-77 SUNSET FALCONS · USS AURORA (CVN-88)</div>
+    <h1>DANGER ZONE</h1>
+    <div class="subtitle" id="title-sub">CARRIER FIGHTER SCHOOL — FOUR MAPS · FOURTEEN AIRCRAFT · THREE MISSIONS — TRUE 3D</div>
+    <div class="section">CHOOSE YOUR MAP — KEYS 1–4 OR CLICK</div>
+    <div class="row" id="map-cards"></div>
+    <div class="section">CHOOSE YOUR AIRCRAFT — KEYS Q–F OR CLICK</div>
+    <div class="row ac" id="ac-cards"></div>
+    <div class="section">CHOOSE YOUR MISSION — KEYS 5–7 OR CLICK</div>
+    <div class="row" id="mission-cards"></div>
+    <button id="fly-btn">▶&nbsp;&nbsp;FLY THE FIRST SORTIE</button>
+    <div class="hint">or press ENTER — sound starts on your first keypress</div>
+    <div class="hint">W/S throttle · ←/→ bank · ↑/↓ pitch · SPACE guns · F missile · SHIFT WEP · V view · P pause · N map</div>
+  </div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pause" class="overlay" style="display:none">
+  <div class="pause-inner">
+    <h2>PAUSED</h2>
+    <p>P — resume &nbsp;·&nbsp; R — restart sortie &nbsp;·&nbsp; T — back to title</p>
+  </div>
+</div>
+
+<!-- ============ RESULTS ============ -->
+<div id="results" class="overlay" style="display:none">
+  <div class="results-inner">
+    <h2 id="result-title" class="win">MISSION COMPLETE</h2>
+    <p id="result-line">ACE DOWN — NIGHTHAWK IS DOWN. SORTIE COMPLETE.</p>
+    <p id="result-stats">SCORE 0 · RINGS 0/8 · PICKUPS 0 · KILLS 0 · TIME 00:00</p>
+    <button id="again-btn">▶&nbsp;&nbsp;FLY AGAIN</button>
+    <button id="results-title-btn" class="ghost">BACK TO TITLE</button>
+    <div class="hint">ENTER — fly again &nbsp;·&nbsp; T — back to title</div>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
